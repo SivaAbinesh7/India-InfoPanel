@@ -40,10 +40,10 @@ export type WeatherData = z.infer<typeof weatherSchema>;
 
 export const newsArticleSchema = z.object({
   title: z.string(),
-  source: z.string(),
-  url: z.string(),
-  publishedAt: z.string(),
-  imageUrl: z.string().optional(),
+  source: z.string().nullish().transform(v => v ?? "Unknown"),
+  url: z.string().nullish().transform(v => v ?? "#"),
+  publishedAt: z.string().nullish().transform(v => v ?? new Date().toISOString()),
+  imageUrl: z.string().nullish().transform(v => v ?? undefined),
 });
 export type NewsArticle = z.infer<typeof newsArticleSchema>;
 
@@ -56,8 +56,8 @@ export type NewsResponse = z.infer<typeof newsResponseSchema>;
 export const emergencyAlertSchema = z.object({
   id: z.string(),
   city: z.string(),
-  type: z.enum(["weather", "health", "safety", "infrastructure"]),
-  severity: z.enum(["low", "medium", "high", "critical"]),
+  type: z.string(),
+  severity: z.string(),
   title: z.string(),
   description: z.string(),
   recommendation: z.string(),

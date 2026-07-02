@@ -20,7 +20,7 @@ export function useWeather(city: string) {
   return useQuery({
     queryKey: [api.weather.get.path, city],
     queryFn: async () => {
-      const url = buildUrl(api.weather.get.path, { city });
+      const url = `/api/weather/${encodeURIComponent(city)}`;
       const res = await fetch(url);
       
       if (!res.ok) {
@@ -40,7 +40,7 @@ export function useNews(city: string) {
   return useQuery({
     queryKey: [api.news.get.path, city],
     queryFn: async () => {
-      const url = buildUrl(api.news.get.path, { city });
+      const url = `/api/news/${encodeURIComponent(city)}`;
       const res = await fetch(url);
       
       if (!res.ok) {
@@ -48,7 +48,14 @@ export function useNews(city: string) {
         throw new Error("Failed to fetch news");
       }
       
-      return api.news.get.responses[200].parse(await res.json());
+      const json = await res.json();
+      const parsed = api.news.get.responses[200].safeParse(json);
+      if (!parsed.success) {
+        console.warn("News schema parse warning:", parsed.error.message);
+        // Return raw data if schema is slightly off (e.g. null fields)
+        return json as z.infer<typeof api.news.get.responses[200]>;
+      }
+      return parsed.data;
     },
     enabled: !!city,
     staleTime: 1000 * 60 * 30, // 30 minutes
@@ -60,7 +67,7 @@ export function useEmergencyAlerts(city: string) {
   return useQuery({
     queryKey: [api.emergencyAlerts.get.path, city],
     queryFn: async () => {
-      const url = buildUrl(api.emergencyAlerts.get.path, { city });
+      const url = `/api/emergency-alerts/${encodeURIComponent(city)}`;
       const res = await fetch(url);
       
       if (!res.ok) {
@@ -68,7 +75,13 @@ export function useEmergencyAlerts(city: string) {
         throw new Error("Failed to fetch emergency alerts");
       }
       
-      return api.emergencyAlerts.get.responses[200].parse(await res.json());
+      const json = await res.json();
+      const parsed = api.emergencyAlerts.get.responses[200].safeParse(json);
+      if (!parsed.success) {
+        console.warn("Alerts schema parse warning:", parsed.error.message);
+        return json as z.infer<typeof api.emergencyAlerts.get.responses[200]>;
+      }
+      return parsed.data;
     },
     enabled: !!city,
     staleTime: 1000 * 60 * 15, // 15 minutes
